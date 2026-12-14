@@ -462,6 +462,25 @@ module Vmpooler
           )
         end
 
+        # A distributed port group needs a distributed port backing; a standard
+        # port group backing pointing at one is not valid.
+        def network_backing(network, network_name)
+          if network.is_a?(RbVmomi::VIM::DistributedVirtualPortgroup)
+            RbVmomi::VIM.VirtualEthernetCardDistributedVirtualPortBackingInfo(
+              port: RbVmomi::VIM.DistributedVirtualSwitchPortConnection(
+                switchUuid: network.config.distributedVirtualSwitch.uuid,
+                portgroupKey: network.key
+              )
+            )
+          else
+            RbVmomi::VIM.VirtualEthernetCardNetworkBackingInfo(
+              deviceName: network_name,
+              network: network,
+              useAutoDetect: false
+            )
+          end
+        end
+
         def set_network_device(datacenter_name, template_vm_network_device, network_name, connection)
           # Retrieve network object
           datacenter = connection.serviceInstance.find_datacenter(datacenter_name)
@@ -492,11 +511,7 @@ module Vmpooler
             label: template_vm_network_device.deviceInfo.label,
             summary: network_name
           )
-          network_device.backing = RbVmomi::VIM.VirtualEthernetCardNetworkBackingInfo(
-            deviceName: network_name,
-            network: new_network,
-            useAutoDetect: false
-          )
+          network_device.backing = network_backing(new_network, network_name)
           network_device.addressType = 'assigned'
           network_device.connectable = RbVmomi::VIM.VirtualDeviceConnectInfo(
             allowGuestControl: true,
