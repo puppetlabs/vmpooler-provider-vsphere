@@ -864,6 +864,33 @@ EOT
         expect(result.addressType).to eq('assigned')
       end
     end
+
+    context 'Given a distributed port group' do
+      network_name = 'dvpg0'
+      let(:dvportgroup) {
+        mock_RbVmomi_VIM_DistributedVirtualPortgroup({
+          :name => network_name,
+          :key => 'dvportgroup-123',
+          :switch_uuid => 'dvs-uuid-0'
+        })
+      }
+
+      before(:each) do
+        datacenter_object.network << dvportgroup
+      end
+
+      it 'should return a network device with a distributed port backing' do
+        result = subject.set_network_device("datacenter_name", template_vm_network_device, network_name, connection)
+        expect(result).to be_instance_of(RbVmomi::VIM::VirtualVmxnet3)
+        expect(result.deviceInfo.summary).to eq(network_name)
+        expect(result.backing).to be_instance_of(RbVmomi::VIM::VirtualEthernetCardDistributedVirtualPortBackingInfo)
+        expect(result.backing.port).to be_instance_of(RbVmomi::VIM::DistributedVirtualSwitchPortConnection)
+        expect(result.backing.port.switchUuid).to eq('dvs-uuid-0')
+        expect(result.backing.port.portgroupKey).to eq('dvportgroup-123')
+        expect(result.connectable.startConnected).to be true
+        expect(result.addressType).to eq('assigned')
+      end
+    end
   end
 
   describe '#create_disk' do

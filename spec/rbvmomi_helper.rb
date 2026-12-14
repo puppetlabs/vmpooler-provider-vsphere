@@ -69,6 +69,24 @@ MockNetwork = Struct.new(
   :host, :name, :summary, :vm
 )
 
+MockDistributedVirtualPortgroup = Struct.new(
+  # https://developer.broadcom.com/xapis/vsphere-web-services-api/latest/vim.dvs.DistributedVirtualPortgroup.html
+  # From DistributedVirtualPortgroup
+  :config, :key,
+  # From Network
+  :host, :name, :summary, :vm
+)
+
+MockDVPortgroupConfigInfo = Struct.new(
+  # From DVPortgroupConfigInfo
+  :distributedVirtualSwitch
+)
+
+MockDistributedVirtualSwitch = Struct.new(
+  # From DistributedVirtualSwitch
+  :uuid
+)
+
 MockVirtualVmxnet3 = Struct.new(
   # https://www.vmware.com/support/developer/vc-sdk/visdk400pubs/ReferenceGuide/vim.vm.device.VirtualVmxnet.html
   # From VirtualEthenetCard
@@ -584,6 +602,26 @@ def mock_RbVmomi_VIM_Network(options = {})
 
   allow(mock).to receive(:is_a?) do |expected_type|
     expected_type == RbVmomi::VIM::Network
+  end
+
+  mock
+end
+
+# https://developer.broadcom.com/xapis/vsphere-web-services-api/latest/vim.dvs.DistributedVirtualPortgroup.html
+def mock_RbVmomi_VIM_DistributedVirtualPortgroup(options = {})
+  options[:name] = 'DVPortgroup' + rand(65536).to_s if options[:name].nil?
+  options[:key] = 'dvportgroup-' + rand(65536).to_s if options[:key].nil?
+  options[:switch_uuid] = '50 04 31 12 f9 2e b1 1c-d3 c7 d6 17 e9 ec b2 94' if options[:switch_uuid].nil?
+
+  mock = MockDistributedVirtualPortgroup.new()
+
+  mock.name = options[:name]
+  mock.key = options[:key]
+  mock.config = MockDVPortgroupConfigInfo.new(MockDistributedVirtualSwitch.new(options[:switch_uuid]))
+
+  allow(mock).to receive(:is_a?) do |expected_type|
+    expected_type == RbVmomi::VIM::DistributedVirtualPortgroup ||
+      expected_type == RbVmomi::VIM::Network
   end
 
   mock
